@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>all you had to do was to TELL ME WHY</title>
+
+  <style>
+    :root{
+      --gold:#d4af37; --bg:#0c0c0c; --card:#1e1e1e;
+      --green:#4caf50; --blue:#66c2ff; --red:#f44336;
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      background:var(--bg); color:#ddd; font-family:'Segoe UI',sans-serif;
+      padding:20px;
+      display:flex; flex-direction:column; align-items:center;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .container{
+      max-width:1000px; width:100%;
+      background:var(--card);
+      border:2px solid var(--gold);
+      border-radius:15px;
+      padding:30px;
+      box-shadow:0 0 30px #000;
+    }
+
+    h1{
+      color:var(--gold); text-align:center; text-transform:uppercase;
+      border-bottom:2px solid var(--gold);
+      padding-bottom:10px;
+      margin:0 0 8px 0;
+      line-height:1.2;
+    }
+
+    .subtitle{
+      text-align:center;
+      color:#cfcfcf;
+      font-size:1rem;
+      font-weight:600;
+      letter-spacing:.2px;
+      margin:0 0 18px 0;
+      opacity:.95;
+    }
+
+    h2{ margin-top:20px; }
+
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fill, minmax(115px, 1fr));
+      gap:10px;
+      margin-bottom:25px;
+    }
+
+    .item-card{
+      background:#2a2a2a;
+      border:2px solid #444;
+      border-radius:8px;
+      cursor:pointer;
+      text-align:center;
+      transition:0.15s;
+      overflow:hidden;
+      user-select:none;
+      position:relative;
+
+      /* ✅ better phone taps */
+      touch-action: manipulation;
+    }
+
+    .item-card img{
+      width:100%;
+      height:86px;
+      object-fit:cover;
+      opacity:.95;
+      background:#111;
+      display:block;
+    }
+
+    .item-card span{
+      display:block;
+      padding:6px 5px;
+      font-weight:700;
+      font-size:.75em;
+      color:#bbb;
+      letter-spacing:.2px;
+    }
+
+    /* Hover effects only matter on desktop; still okay, but lighter */
+    .item-card:hover{ border-color:#666; }
+    .item-card.active{
+      border-color:var(--gold);
+      background:#3a321a;
+    }
+    .item-card.active img{ filter:saturate(1.08) contrast(1.05); }
+
+    #species-section{
+      display:none;
+      border-top:1px solid #444;
+      padding-top:20px;
+    }
+
+    #result-area{
+      display:none;
+      margin-top:30px;
+      padding:25px;
+      border-radius:10px;
+      background:#111;
+      border:1px solid #333;
+      border-left-width:12px;
+    }
+
+    .synergy-green{ border-left-color:var(--green)!important; }
+    .synergy-blue{  border-left-color:var(--blue)!important; }
+    .synergy-red{   border-left-color:var(--red)!important; }
+
+    .res-header{
+      display:flex;
+      align-items:center;
+      gap:20px;
+      margin-bottom:15px;
+    }
+
+    .res-img{
+      width:140px;
+      height:140px;
+      border-radius:10px;
+      border:2px solid var(--gold);
+      object-fit:contain;     /* ✅ never crop */
+      background:#0b0b0b;
+      padding:6px;
+      box-sizing:border-box;
+      flex:0 0 auto;
+    }
+
+    .badge{
+      padding:4px 12px;
+      border-radius:4px;
+      font-size:.7em;
+      font-weight:800;
+      text-transform:uppercase;
+      color:#0b0b0b;
+      margin-bottom:10px;
+      display:inline-block;
+      letter-spacing:.5px;
+    }
+
+    .explanation{
+      line-height:1.75;
+      font-size:1.02rem;
+      color:#eee;
+      border-bottom:1px solid #333;
+      padding-bottom:15px;
+      margin-bottom:20px;
+      word-break: break-word;
+    }
+
+    .pro-con-grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:30px;
+    }
+
+    .list-title{
+      font-weight:800;
+      text-transform:uppercase;
+      font-size:.85em;
+      margin-bottom:10px;
+      display:block;
+    }
+
+    ul{ padding-left:20px; margin:0; font-size:.95em; }
+    li{ margin-bottom:8px; }
+    .pro-list{ color:var(--green); list-style-type:'✓ '; }
+    .con-list{ color:var(--red); list-style-type:'⚠ '; }
+
+    .tier-dot{
+      position:absolute;
+      top:8px; right:8px;
+      width:10px; height:10px;
+      border-radius:50%;
+      box-shadow:0 0 0 2px rgba(0,0,0,.55);
+      opacity:.95;
+      display:none;
+    }
+
+    .tier-green{ background:var(--green); }
+    .tier-blue{ background:var(--blue); }
+    .tier-red{ background:var(--red); }
+    .show-tier .tier-dot{ display:block; }
+
+    /* ✅ MOBILE FIXES */
+    @media (max-width: 600px){
+      body{ padding:12px; }
+      .container{ padding:14px; border-radius:12px; }
+
+      h1{ font-size:1.05rem; }
+      .subtitle{ font-size:.95rem; margin-bottom:14px; }
+
+      /* tighter grid so it fits phone screens */
+      .grid{
+        grid-template-columns:repeat(auto-fill, minmax(96px, 1fr));
+        gap:8px;
+        margin-bottom:18px;
+      }
+      .item-card img{ height:72px; }
+      .item-card span{ font-size:.72em; padding:6px 4px; }
+
+      /* result header stacks */
+      .res-header{
+        flex-direction:column;
+        align-items:flex-start;
+      }
+      .res-img{
+        width:100%;
+        max-width:320px;
+        height:160px;
+        padding:8px;
+      }
+
+      /* pros/cons become one column */
+      .pro-con-grid{ grid-template-columns:1fr; gap:18px; }
+
+      #result-area{ padding:16px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>all you had to do was to TELL ME WHY</h1>
+    <div class="subtitle">პრაქტიკული ლიბრის თეორიული სწავლება</div>
+
+    <h2>1. Select Your Class</h2>
+    <!-- ✅ Hint removed -->
+    <div class="grid" id="class-grid"></div>
+
+    <div id="species-section">
+      <h2>2. Select Your Species</h2>
+      <div class="grid" id="species-grid"></div>
+    </div>
+
+    <div id="result-area">
+      <div class="res-header">
+        <img id="res-img" class="res-img" alt="Selected art" />
+        <div>
+          <span id="res-badge" class="badge"></span>
+          <h2 id="res-title" style="margin:0; color: var(--gold);"></h2>
+        </div>
+      </div>
+
+      <div id="res-desc" class="explanation"></div>
+
+      <div class="pro-con-grid">
+        <div>
+          <span class="list-title" style="color: var(--green);">3 Specific Pros</span>
+          <ul id="res-pros" class="pro-list"></ul>
+        </div>
+        <div>
+          <span class="list-title" style="color: var(--red);">3 Specific Cons</span>
+          <ul id="res-cons" class="con-list"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const classes = [
+  "Barbarian","Bard","Cleric","Druid","Fighter","Monk",
+  "Paladin","Ranger","Rogue","Sorcerer","Warlock","Wizard"
+];
+
+const species = [
+  "Human","Elf","Dwarf","Halfling","Goliath","Orc","Aasimar","Tiefling","Gnome","Dragonborn"
+];
+
+const CLASS = {
+  Barbarian:{ role:"martial", wants:["to stay standing","to hit hard"],         vibe:["brave","direct"], key:"Rage" },
+  Fighter:  { role:"martial", wants:["consistent turns","good weapon choices"], vibe:["steady","trained"], key:"Weapon skills" },
+  Monk:     { role:"martial", wants:["to move safely","to avoid hits"],         vibe:["fast","precise"], key:"Discipline" },
+  Paladin:  { role:"hybrid",  wants:["to protect allies","to burst damage"],    vibe:["heroic","bold"], key:"Smites" },
+  Ranger:   { role:"hybrid",  wants:["good positioning","useful exploration"],  vibe:["sharp-eyed","practical"], key:"Marks & terrain" },
+  Rogue:    { role:"martial", wants:["to get advantage","big single hits"],     vibe:["sneaky","clever"], key:"Sneak Attack" },
+  Bard:     { role:"caster",  wants:["helping the team","winning social scenes"],vibe:["charming","creative"], key:"Inspiration" },
+  Cleric:   { role:"caster",  wants:["surviving danger","supporting allies"],   vibe:["reliable","faithful"], key:"Divine power" },
+  Druid:    { role:"caster",  wants:["flexibility","good control tools"],       vibe:["wild","adaptive"], key:"Wild Shape" },
+  Sorcerer: { role:"caster",  wants:["strong spells","simple casting flow"],    vibe:["flashy","intense"], key:"Metamagic" },
+  Warlock:  { role:"caster",  wants:["reliable damage","strange utility"],      vibe:["mysterious","focused"], key:"Pact magic" },
+  Wizard:   { role:"caster",  wants:["lots of options","good planning"],        vibe:["smart","prepared"], key:"Spellbook" }
+};
+
+const SPECIES = {
+  Human:      { tags:["flexible","general"],     helps:["extra options","fits any party"],        hurts:["not specialized"] },
+  Elf:        { tags:["quick","alert"],          helps:["better awareness","clean positioning"],  hurts:["less sturdy"] },
+  Dwarf:      { tags:["tough","steady"],         helps:["survival","holding a line"],            hurts:["feels slower"] },
+  Halfling:   { tags:["lucky","nimble"],         helps:["safer rolls","easy movement"],         hurts:["less reach"] },
+  Goliath:    { tags:["huge","strong"],          helps:["power","battle presence"],             hurts:["tight spaces"] },
+  Orc:        { tags:["aggressive","driven"],    helps:["closing distance","pressure"],         hurts:["less subtle"] },
+  Aasimar:    { tags:["radiant","heroic"],       helps:["big support moments","strong theme"],  hurts:["draws attention"] },
+  Tiefling:   { tags:["tricky","resistant"],     helps:["useful magic","hard to burn"],         hurts:["social baggage"] },
+  Gnome:      { tags:["clever","tricky"],        helps:["mental defense","small tricks"],       hurts:["small body limits"] },
+  Dragonborn: { tags:["elemental","proud"],      helps:["breath power","resistance"],           hurts:["burst timing"] }
+};
+
+/* --- BUILT-IN ART --- */
+function artForClass(name){
+  const map = {
+    Barbarian: { a:"#7b1d1d", b:"#200909", icon:"AXE" },
+    Bard:      { a:"#6d28d9", b:"#160a2c", icon:"LUTE" },
+    Cleric:    { a:"#1f6feb", b:"#061427", icon:"MACE" },
+    Druid:     { a:"#15803d", b:"#041a0b", icon:"LEAF" },
+    Fighter:   { a:"#b45309", b:"#1a0b02", icon:"SWORD" },
+    Monk:      { a:"#0f766e", b:"#031615", icon:"FIST" },
+    Paladin:   { a:"#d4af37", b:"#1a1406", icon:"SHIELD" },
+    Ranger:    { a:"#4d7c0f", b:"#0f1403", icon:"BOW" },
+    Rogue:     { a:"#475569", b:"#0a0f16", icon:"DAGGER" },
+    Sorcerer:  { a:"#be185d", b:"#210515", icon:"ORB" },
+    Warlock:   { a:"#7c3aed", b:"#0f0623", icon:"EYE" },
+    Wizard:    { a:"#2563eb", b:"#071025", icon:"STAFF" }
+  };
+  return svgPanel(name, map[name]?.a, map[name]?.b, map[name]?.icon);
+}
+function artForSpecies(name){
+  const map = {
+    Human:      { a:"#9ca3af", b:"#111827", icon:"STAR" },
+    Elf:        { a:"#22c55e", b:"#052012", icon:"MOON" },
+    Dwarf:      { a:"#f97316", b:"#1a0b02", icon:"HAMMER" },
+    Halfling:   { a:"#eab308", b:"#1a1406", icon:"CLOVER" },
+    Goliath:    { a:"#94a3b8", b:"#0b1220", icon:"MOUNTAIN" },
+    Orc:        { a:"#16a34a", b:"#041a0b", icon:"TUSK" },
+    Aasimar:    { a:"#fde68a", b:"#1a1406", icon:"WING" },
+    Tiefling:   { a:"#ef4444", b:"#240607", icon:"HORN" },
+    Gnome:      { a:"#38bdf8", b:"#071a22", icon:"SPARK" },
+    Dragonborn: { a:"#fb7185", b:"#2a0810", icon:"DRAGON" }
+  };
+  return svgPanel(name, map[name]?.a, map[name]?.b, map[name]?.icon);
+}
+function svgPanel(label, c1, c2, iconKey){
+  const a = c1 || "#334155", b = c2 || "#0b1220";
+  const icon = svgIcon(iconKey || "STAR");
+  const safe = escapeForSvg(label);
+  const svg = `
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${a}"/>
+      <stop offset="1" stop-color="${b}"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="65%" cy="35%" r="70%">
+      <stop offset="0" stop-color="rgba(212,175,55,0.35)"/>
+      <stop offset="1" stop-color="rgba(212,175,55,0)"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#g)"/>
+  <rect width="600" height="400" fill="url(#glow)"/>
+  <path d="M0 300 C120 250, 220 360, 360 300 C470 250, 520 280, 600 240 L600 400 L0 400 Z"
+        fill="rgba(0,0,0,0.35)"/>
+  <g transform="translate(380,85) scale(1.15)" opacity="0.95">${icon}</g>
+  <rect x="22" y="22" width="556" height="356" rx="18"
+        fill="rgba(0,0,0,0.18)" stroke="rgba(212,175,55,0.65)" stroke-width="3"/>
+  <text x="40" y="345" font-family="Segoe UI, sans-serif" font-weight="800"
+        font-size="34" fill="rgba(255,255,255,0.92)">${safe}</text>
+  <text x="42" y="370" font-family="Segoe UI, sans-serif"
+        font-size="14" fill="rgba(255,255,255,0.65)">D&amp;D Forge Art Panel</text>
+</svg>`.trim();
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+function svgIcon(k){
+  switch(k){
+    case "SWORD": return `<path d="M40 10 L70 40 L58 52 L76 70 L64 82 L46 64 L28 82 L16 70 L34 52 L22 40 Z" fill="rgba(255,255,255,0.85)"/>
+      <path d="M28 82 L58 52" stroke="rgba(0,0,0,0.35)" stroke-width="6" stroke-linecap="round"/>`;
+    case "SHIELD": return `<path d="M50 12 C62 22, 78 24, 88 26 L88 62 C88 86, 70 104, 50 112 C30 104, 12 86, 12 62 L12 26 C22 24, 38 22, 50 12 Z"
+      fill="rgba(255,255,255,0.85)"/>`;
+    case "AXE": return `<path d="M20 20 L40 40 L26 54 L14 42 Z" fill="rgba(255,255,255,0.85)"/>
+      <path d="M48 16 C74 16, 92 30, 92 48 C92 66, 74 80, 48 80 L48 66 C60 66, 72 58, 72 48 C72 38, 60 30, 48 30 Z"
+      fill="rgba(255,255,255,0.85)"/>
+      <path d="M40 40 L76 76" stroke="rgba(255,255,255,0.85)" stroke-width="10" stroke-linecap="round"/>`;
+    case "BOW": return `<path d="M28 18 C18 40, 18 82, 28 104" stroke="rgba(255,255,255,0.85)" stroke-width="10" fill="none" stroke-linecap="round"/>
+      <path d="M72 18 C82 40, 82 82, 72 104" stroke="rgba(255,255,255,0.85)" stroke-width="10" fill="none" stroke-linecap="round"/>
+      <path d="M28 18 L72 104" stroke="rgba(255,255,255,0.55)" stroke-width="4"/>`;
+    case "DAGGER": return `<path d="M60 10 L90 40 L46 84 L16 54 Z" fill="rgba(255,255,255,0.85)"/>
+      <path d="M16 54 L8 62 L30 84 L38 76 Z" fill="rgba(255,255,255,0.75)"/>`;
+    case "STAFF": return `<path d="M40 10 C62 10, 78 26, 78 48 C78 70, 62 86, 40 86 C18 86, 2 70, 2 48 C2 26, 18 10, 40 10 Z"
+      fill="rgba(255,255,255,0.85)"/>
+      <path d="M40 86 L40 120" stroke="rgba(255,255,255,0.85)" stroke-width="10" stroke-linecap="round"/>`;
+    case "ORB": return `<circle cx="50" cy="50" r="36" fill="rgba(255,255,255,0.85)"/>
+      <circle cx="62" cy="40" r="10" fill="rgba(0,0,0,0.18)"/>`;
+    case "EYE": return `<path d="M10 56 C24 28, 76 28, 90 56 C76 84, 24 84, 10 56 Z" fill="rgba(255,255,255,0.85)"/>
+      <circle cx="50" cy="56" r="14" fill="rgba(0,0,0,0.25)"/>`;
+    case "FIST": return `<path d="M22 40 C22 28, 34 22, 44 26 C48 18, 60 18, 64 28 C74 26, 84 34, 78 46
+      L70 74 C66 88, 52 94, 40 90 L26 84 C16 80, 12 68, 16 58 Z" fill="rgba(255,255,255,0.85)"/>`;
+    case "LEAF": return `<path d="M86 20 C52 22, 24 48, 20 82 C54 78, 82 52, 86 20 Z" fill="rgba(255,255,255,0.85)"/>
+      <path d="M26 76 C44 62, 58 48, 76 32" stroke="rgba(0,0,0,0.25)" stroke-width="5" stroke-linecap="round"/>`;
+    case "LUTE": return `<circle cx="44" cy="70" r="26" fill="rgba(255,255,255,0.85)"/>
+      <rect x="56" y="22" width="18" height="58" rx="9" fill="rgba(255,255,255,0.85)"/>
+      <path d="M60 22 L86 10" stroke="rgba(255,255,255,0.85)" stroke-width="8" stroke-linecap="round"/>`;
+    case "MACE": return `<rect x="62" y="14" width="26" height="26" rx="4" fill="rgba(255,255,255,0.85)"/>
+      <path d="M18 102 L70 36" stroke="rgba(255,255,255,0.85)" stroke-width="12" stroke-linecap="round"/>`;
+    case "HAMMER": return `<rect x="48" y="18" width="48" height="26" rx="4" fill="rgba(255,255,255,0.85)"/>
+      <path d="M18 110 L58 44" stroke="rgba(255,255,255,0.85)" stroke-width="12" stroke-linecap="round"/>`;
+    case "MOON": return `<path d="M76 20 C58 28, 48 46, 48 66 C48 86, 58 104, 76 112 C48 114, 26 92, 26 66 C26 40, 48 18, 76 20 Z"
+      fill="rgba(255,255,255,0.85)"/>`;
+    case "CLOVER": return `<circle cx="42" cy="42" r="18" fill="rgba(255,255,255,0.85)"/>
+      <circle cx="64" cy="42" r="18" fill="rgba(255,255,255,0.85)"/>
+      <circle cx="42" cy="64" r="18" fill="rgba(255,255,255,0.85)"/>
+      <circle cx="64" cy="64" r="18" fill="rgba(255,255,255,0.85)"/>
+      <path d="M54 82 L54 110" stroke="rgba(255,255,255,0.85)" stroke-width="10" stroke-linecap="round"/>`;
+    case "MOUNTAIN": return `<path d="M10 110 L44 50 L60 78 L76 56 L110 110 Z" fill="rgba(255,255,255,0.85)"/>`;
+    case "TUSK": return `<path d="M30 32 C18 44, 18 78, 44 96 C56 104, 64 98, 58 86 C52 72, 46 62, 50 48 C54 34, 42 22, 30 32 Z"
+      fill="rgba(255,255,255,0.85)"/>`;
+    case "WING": return `<path d="M16 86 C34 54, 58 38, 96 30 C76 48, 56 70, 40 112 C34 104, 26 96, 16 86 Z"
+      fill="rgba(255,255,255,0.85)"/>`;
+    case "HORN": return `<path d="M22 98 C18 62, 34 30, 70 18 C52 42, 46 66, 54 98 C44 100, 34 100, 22 98 Z"
+      fill="rgba(255,255,255,0.85)"/>`;
+    case "SPARK": return `<path d="M58 10 L48 44 L82 44 L30 120 L44 70 L16 70 Z" fill="rgba(255,255,255,0.85)"/>`;
+    case "DRAGON": return `<path d="M18 76 C22 44, 46 24, 76 28 C90 30, 102 38, 110 50 C94 44, 78 46, 68 58
+      C58 70, 60 88, 74 100 C52 100, 30 94, 18 76 Z" fill="rgba(255,255,255,0.85)"/>
+      <circle cx="86" cy="52" r="5" fill="rgba(0,0,0,0.28)"/>`;
+    case "STAR":
+    default: return `<path d="M50 10 L60 40 L92 40 L66 58 L76 90 L50 72 L24 90 L34 58 L8 40 L40 40 Z" fill="rgba(255,255,255,0.85)"/>`;
+  }
+}
+function escapeForSvg(str){
+  return String(str).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+}
+
+/* --- tiers --- */
+function rawScore(c, s){
+  let score = 0;
+  const role = CLASS[c].role;
+
+  if (role === "caster" && (s === "Gnome" || s === "Dwarf")) score += 2;
+  if (role === "caster" && s === "Goliath") score -= 1;
+
+  if (role === "martial" && (s === "Goliath" || s === "Orc")) score += 2;
+  if (role === "martial" && (s === "Halfling" || s === "Gnome")) score -= 2;
+
+  if (c === "Rogue" && (s === "Elf" || s === "Halfling")) score += 2;
+  if (c === "Paladin" && (s === "Aasimar" || s === "Dragonborn")) score += 2;
+  if (c === "Warlock" && s === "Tiefling") score += 2;
+  if (c === "Sorcerer" && s === "Dragonborn") score += 2;
+  if (c === "Cleric" && s === "Dwarf") score += 1;
+  if (c === "Druid" && (s === "Elf" || s === "Human")) score += 1;
+
+  return Math.max(-3, Math.min(3, score));
+}
+
+function buildTierMapForClass(c){
+  const scored = species
+    .map(s => ({ s, score: rawScore(c, s) }))
+    .sort((a,b) => (b.score - a.score) || a.s.localeCompare(b.s));
+
+  const top = new Set(scored.slice(0, 3).map(x => x.s));
+  const bot = new Set(scored.slice(-3).map(x => x.s));
+
+  const tierOf = {};
+  for (const s of species){
+    if (top.has(s)) tierOf[s] = { color:"green", label:"Best Match" };
+    else if (bot.has(s)) tierOf[s] = { color:"red", label:"Bad Match" };
+    else tierOf[s] = { color:"blue", label:"Average Match" };
+  }
+  return tierOf;
+}
+
+/* --- explanation --- */
+function explanation(c, s, tier){
+  const cp = CLASS[c], sp = SPECIES[s];
+
+  const open =
+    tier.color === "green" ? `This is one of the best species picks for a ${c}.`
+    : tier.color === "red" ? `This species is usually a harder fit for a ${c}.`
+    : `This is a normal, workable option for a ${c}.`;
+
+  const a = `${open} A ${s} often feels ${sp.tags[0]} and ${sp.tags[1]}, which changes how your character handles problems.`;
+  const b = `As a ${c}, you mainly want ${cp.wants[0]} and ${cp.wants[1]}; this choice ${tier.color === "red" ? "doesn't help those goals as much" : "supports those goals pretty well"}.`;
+  const d = `You’ll notice it most during ${cp.key}, because your species traits affect how safe you feel and how often your plan works.`;
+  const e =
+    tier.color === "green"
+      ? `For new players, this combo is forgiving: it’s easier to feel useful in fights and still have fun outside combat.`
+      : tier.color === "red"
+        ? `You can still play it, but you’ll need a clearer plan and smarter positioning to keep up with stronger combos.`
+        : `It won’t “auto-win,” but it also won’t punish you—good choices matter more than the combo.`;
+
+  return [a,b,d,e].join(" ");
+}
+
+/* --- pros/cons unique per pair --- */
+const PRO_POOL = [
+  "Easy to learn and play without complicated tricks.",
+  "Works well even if you pick simple equipment and spells.",
+  "Gives you a clear role in the party from the start.",
+  "Helps you survive longer when fights go wrong.",
+  "Makes your best turns happen more often.",
+  "Lets you recover from mistakes more easily.",
+  "Adds useful options outside combat (travel, puzzles, social scenes).",
+  "Makes teamwork smoother (you help allies or set them up).",
+  "Fits many different backstories and personalities.",
+  "Helps you control the battlefield by where you stand and move.",
+  "Gives you a strong theme that’s fun to describe.",
+  "Feels good in both short fights and long adventuring days.",
+  "Helps you handle common threats like traps, ambushes, or status effects.",
+  "Supports a simple play loop: do your thing, stay safe, repeat.",
+  "Gives you a signature moment each session (a “special move”)."
+];
+const CON_POOL = [
+  "You may feel weaker if you don’t plan your turns.",
+  "Some choices won’t shine until higher levels.",
+  "You can struggle in tight spaces or crowded fights.",
+  "You may need allies to cover your weak points.",
+  "Your best turn can be harder to set up.",
+  "You can feel slower to respond when enemies move a lot.",
+  "Some features overlap, so you don’t gain as much as you could.",
+  "You may rely more on good positioning than raw power.",
+  "If you take the wrong options early, it can feel rough for a while.",
+  "You might be great in one situation but average in another.",
+  "This pick can attract extra attention in roleplay scenes.",
+  "It can be harder to keep your character safe in the front line.",
+  "You may run out of resources at bad times if you spend them too early.",
+  "It can be tricky to land your big moments consistently.",
+  "You might need more teamwork to match the strongest combos."
+];
+
+function prosCons(c, s, tier){
+  const cp = CLASS[c], sp = SPECIES[s];
+  const seed = hash32(`${c}|${s}|${tier.color}`);
+
+  const pairPros = [
+    `Makes your ${cp.key} moments feel smoother and more reliable.`,
+    `Your ${s} traits support what a ${c} wants most.`,
+    `Adds a simple advantage: ${sp.helps[0]} without extra complexity.`,
+    `Gives you a strong identity: ${s} + ${c} has a clear fantasy style.`,
+    `Helps your ${c} feel more ${cp.vibe[0]} and ${cp.vibe[1]} in play.`
+  ];
+  const pairCons = [
+    `You may notice the downside: ${sp.hurts[0]} comes up in play.`,
+    `Some tools don’t line up perfectly, so you must plan a bit more.`,
+    `It can be awkward when the situation highlights: ${sp.hurts[0]}.`,
+    `You may need teammates to cover you while you set up ${cp.key}.`,
+    `In harder fights, this combo needs more careful positioning.`
+  ];
+
+  const pros = pickUnique(PRO_POOL.concat(pairPros), 3, seed ^ 0xA53);
+  const cons = pickUnique(CON_POOL.concat(pairCons), 3, seed ^ 0x5A3);
+
+  return { pros, cons };
+}
+
+function pickUnique(pool, n, seed){
+  const out = [];
+  const used = new Set();
+  let s = seed >>> 0;
+  const idxs = Array.from({length: pool.length}, (_,i)=>i);
+
+  for (let i = idxs.length - 1; i > 0; i--){
+    s = xorshift32(s);
+    const j = s % (i + 1);
+    const tmp = idxs[i]; idxs[i] = idxs[j]; idxs[j] = tmp;
+  }
+
+  for (const idx of idxs){
+    const val = pool[idx];
+    if (!used.has(val)){
+      used.add(val);
+      out.push(val);
+      if (out.length >= n) break;
+    }
+  }
+  while (out.length < n) out.push("Extra note: keep it simple and play to your strengths.");
+  return out;
+}
+
+function hash32(str){
+  let h = 0x811c9dc5;
+  for (let i=0;i<str.length;i++){
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+function xorshift32(x){
+  x ^= x << 13; x >>>= 0;
+  x ^= x >> 17; x >>>= 0;
+  x ^= x << 5;  x >>>= 0;
+  return x >>> 0;
+}
+
+function escapeHtml(str){
+  return String(str)
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&#039;");
+}
+
+/* --- UI --- */
+let selC = null, selS = null;
+let tierMap = null;
+
+function init(){
+  const cG = document.getElementById("class-grid");
+  const sG = document.getElementById("species-grid");
+  cG.innerHTML = "";
+  sG.innerHTML = "";
+
+  classes.forEach(c => {
+    const card = document.createElement("div");
+    card.className = "item-card";
+    card.onclick = () => setCls(c, card);
+
+    const img = document.createElement("img");
+    img.alt = c;
+    img.src = artForClass(c);
+
+    const label = document.createElement("span");
+    label.textContent = c;
+
+    card.appendChild(img);
+    card.appendChild(label);
+    cG.appendChild(card);
+  });
+
+  species.forEach(s => {
+    const card = document.createElement("div");
+    card.className = "item-card";
+    card.onclick = () => setSpc(s, card);
+
+    const dot = document.createElement("div");
+    dot.className = "tier-dot";
+    card.appendChild(dot);
+
+    const img = document.createElement("img");
+    img.alt = s;
+    img.src = artForSpecies(s);
+
+    const label = document.createElement("span");
+    label.textContent = s;
+
+    card.appendChild(img);
+    card.appendChild(label);
+    sG.appendChild(card);
+  });
+}
+
+function setCls(n, el){
+  selC = n;
+  tierMap = buildTierMapForClass(selC);
+
+  document.querySelectorAll("#class-grid .item-card").forEach(i => i.classList.remove("active"));
+  el.classList.add("active");
+
+  selS = null;
+  document.querySelectorAll("#species-grid .item-card").forEach(i => i.classList.remove("active"));
+  document.getElementById("result-area").style.display = "none";
+  document.getElementById("species-section").style.display = "block";
+
+  const sCards = document.querySelectorAll("#species-grid .item-card");
+  sCards.forEach((card, idx) => {
+    card.classList.add("show-tier");
+    const sName = species[idx];
+    const tier = tierMap[sName];
+    const dot = card.querySelector(".tier-dot");
+    dot.className = `tier-dot tier-${tier.color}`;
+    dot.title = tier.label;
+  });
+}
+
+function setSpc(n, el){
+  selS = n;
+  document.querySelectorAll("#species-grid .item-card").forEach(i => i.classList.remove("active"));
+  el.classList.add("active");
+  calc();
+}
+
+function calc(){
+  if (!selC || !selS) return;
+
+  const tier = tierMap[selS];
+  const desc = explanation(selC, selS, tier);
+  const pc = prosCons(selC, selS, tier);
+
+  const res = document.getElementById("result-area");
+  res.style.display = "block";
+  res.className = "";
+  res.classList.add(`synergy-${tier.color}`);
+
+  const badge = document.getElementById("res-badge");
+  badge.textContent = tier.label;
+  badge.style.background = `var(--${tier.color})`;
+
+  document.getElementById("res-title").textContent = `${selS} ${selC}`;
+  document.getElementById("res-desc").textContent = desc;
+
+  document.getElementById("res-pros").innerHTML = pc.pros.map(p => `<li>${escapeHtml(p)}</li>`).join("");
+  document.getElementById("res-cons").innerHTML = pc.cons.map(c => `<li>${escapeHtml(c)}</li>`).join("");
+
+  document.getElementById("res-img").src = artForSpecies(selS);
+}
+
+init();
+</script>
+</body>
+</html>
